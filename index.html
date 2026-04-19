@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>前置詞マスター - PREPOSITION MASTER</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes bounceIn { 
+            0% { transform: scale(0.3); opacity: 0; } 
+            50% { transform: scale(1.05); opacity: 1; } 
+            70% { transform: scale(0.9); } 
+            100% { transform: scale(1); opacity: 1; } 
+        }
+        
+        .animate-fade-in { animation: fadeIn 0.4s ease-out; }
+        .animate-fade-in-up { animation: fadeInUp 0.4s ease-out forwards; }
+        .animate-bounce-in { animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+        /* スクロールバーのカスタマイズ */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200 font-sans selection:bg-sky-900/50 overflow-x-hidden w-full h-[100dvh]">
+    
+    <!-- サイバーパンク風 背景エフェクト -->
+    <div class="fixed top-[-20%] left-[-10%] w-[60vw] h-[60vw] rounded-full bg-sky-900/20 blur-[120px] pointer-events-none z-0"></div>
+    <div class="fixed bottom-[-20%] right-[-10%] w-[60vw] h-[60vw] rounded-full bg-indigo-900/10 blur-[120px] pointer-events-none z-0"></div>
+
+    <!-- タイトル画面 -->
+    <div id="title-screen" class="flex flex-col items-center justify-center h-full text-center p-4 space-y-8 animate-fade-in relative z-10">
+      <div class="space-y-3">
+        <div class="inline-flex items-center justify-center p-3 bg-sky-500/10 text-sky-400 rounded-2xl mb-1 shadow-[0_0_30px_rgba(14,165,233,0.3)] backdrop-blur-md border border-sky-500/30">
+          <i data-lucide="compass" class="w-10 h-10 md:w-14 md:h-14 animate-pulse"></i>
+        </div>
+        <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-indigo-400 to-blue-400 drop-shadow-[0_0_15px_rgba(14,165,233,0.4)]">
+          PREPOSITION MASTER
+        </h1>
+        <p class="text-lg md:text-xl font-bold text-slate-300 tracking-[0.3em] uppercase">
+          前置詞マスター
+        </p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-4 w-full max-w-2xl px-4 mt-8">
+        <button
+          onclick="startGame('fill')"
+          class="flex-1 group relative overflow-hidden rounded-xl bg-slate-800/80 border border-sky-500/50 p-1 transition-all hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(14,165,233,0.2)] hover:shadow-[0_0_30px_rgba(14,165,233,0.6)] backdrop-blur-md"
+        >
+          <div class="flex items-center justify-center gap-3 w-full p-4 rounded-lg text-sky-100 font-bold text-lg md:text-xl tracking-wide bg-gradient-to-r hover:from-sky-600/20 hover:to-indigo-600/20 relative">
+            <i data-lucide="play" class="w-6 h-6 group-hover:text-sky-400 transition-colors"></i>
+            FILL IN THE BLANKS
+            <div id="badge-fill" class="absolute top-1/2 -translate-y-1/2 right-4"></div>
+          </div>
+        </button>
+
+        <button
+          onclick="startGame('mistake')"
+          class="flex-1 group relative overflow-hidden rounded-xl bg-slate-800/80 border border-indigo-500/50 p-1 transition-all hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(99,102,241,0.2)] hover:shadow-[0_0_30px_rgba(99,102,241,0.6)] backdrop-blur-md"
+        >
+          <div class="flex items-center justify-center gap-3 w-full p-4 rounded-lg text-indigo-100 font-bold text-lg md:text-xl tracking-wide bg-gradient-to-r hover:from-indigo-600/20 hover:to-blue-600/20 relative">
+            <i data-lucide="play" class="w-6 h-6 group-hover:text-indigo-400 transition-colors"></i>
+            FIND MISTAKES
+            <div id="badge-mistake" class="absolute top-1/2 -translate-y-1/2 right-4"></div>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- ゲーム画面 -->
+    <div id="game-screen" class="hidden h-full"></div>
+
+    <!-- リザルト画面 -->
+    <div id="result-screen" class="hidden h-full"></div>
+
+    <!-- スクリプト -->
+    <script>
+      // --- 問題データ定義（前置詞） ---
+      const fillInQuestions = [
+        { jp: "私たちは駅に到着した。", enParts: ["We arrived (　　) the station."], options: ["at", "in", "to", "on"], answer: "at", explanation: "「（比較的狭い特定の場所）に到着する」は arrive at を使います。広い地域なら arrive in です。" },
+        { jp: "その絵は壁にかかっている。", enParts: ["The picture is (　　) the wall."], options: ["on", "in", "at", "above"], answer: "on", explanation: "「～の表面に接して（壁面など）」は on を使います。" },
+        { jp: "彼は東京に住んでいる。", enParts: ["He lives (　　) Tokyo."], options: ["in", "at", "on", "to"], answer: "in", explanation: "「（比較的広い空間・地域）の中に」は in を使います。" },
+        { jp: "月曜日にお会いしましょう。", enParts: ["I'll see you (　　) Monday."], options: ["on", "in", "at", "by"], answer: "on", explanation: "「～曜日、特定の日」には前置詞 on を使います。" },
+        { jp: "会議は10時に始まります。", enParts: ["The meeting starts (　　) 10 o'clock."], options: ["at", "in", "on", "to"], answer: "at", explanation: "「時刻（～時に）」を表すには at を使います。" },
+        { jp: "彼女は2005年に生まれました。", enParts: ["She was born (　　) 2005."], options: ["in", "on", "at", "for"], answer: "in", explanation: "「年、月、季節」などの比較的長い期間には in を使います。" },
+        { jp: "猫がテーブルの下に隠れている。", enParts: ["The cat is hiding (　　) the table."], options: ["under", "below", "down", "in"], answer: "under", explanation: "「～の真下に、～に覆われて」は under を使います。" },
+        { jp: "私たちは山々を越えて飛んだ。", enParts: ["We flew (　　) the mountains."], options: ["over", "above", "on", "across"], answer: "over", explanation: "「～を越えて、～の真上を（覆うように・移動して）」は over を使います。" },
+        { jp: "それを英語で書いてください。", enParts: ["Please write it (　　) English."], options: ["in", "with", "by", "on"], answer: "in", explanation: "「（言語・道具・材料）を用いて、～語で」は in を使います。" },
+        { jp: "その店は通りの向かい側にあります。", enParts: ["The store is (　　) the street."], options: ["across", "through", "along", "over"], answer: "across", explanation: "「～を横切って、～の向こう側に」は across を使います。" },
+        { jp: "彼はそこへバスで行きました。", enParts: ["He went there (　　) bus."], options: ["by", "in", "on", "with"], answer: "by", explanation: "「（交通・通信手段）～によって」は by を使います。冠詞（a/the）はつけません。" },
+        { jp: "ナイフでケーキを切りなさい。", enParts: ["Cut the cake (　　) a knife."], options: ["with", "by", "in", "on"], answer: "with", explanation: "「（具体的な道具）を用いて」は with を使います。" },
+        { jp: "私はそこに3日間滞在した。", enParts: ["I stayed there (　　) three days."], options: ["for", "during", "in", "since"], answer: "for", explanation: "「（具体的な数値を含む期間）～の間」は for を使います。" },
+        { jp: "私は映画の間に眠ってしまった。", enParts: ["I fell asleep (　　) the movie."], options: ["during", "for", "while", "in"], answer: "during", explanation: "「（特定の出来事・期間）の間に」は during を使います。" },
+        { jp: "5時までにこの仕事を終えます。", enParts: ["I'll finish this work (　　) five."], options: ["by", "until", "till", "at"], answer: "by", explanation: "「～までに（期限・完了）」は by を使います。" },
+        { jp: "5時までここで待ちます。", enParts: ["I'll wait here (　　) five."], options: ["until", "by", "to", "for"], answer: "until", explanation: "「～までずっと（継続）」は until（または till）を使います。" },
+        { jp: "私は子供の頃からここに住んでいます。", enParts: ["I've lived here (　　) I was a child."], options: ["since", "from", "for", "in"], answer: "since", explanation: "「（過去のある時点）からずっと」は since を使います。" },
+        { jp: "太陽は東から昇る。", enParts: ["The sun rises (　　) the east."], options: ["in", "from", "to", "at"], answer: "in", explanation: "「（方角・方角的な場所）に・で」は in を使います。in the east で「東に（から）」です。" },
+        { jp: "私たちは火の周りに座った。", enParts: ["We sat (　　) the fire."], options: ["around", "about", "along", "by"], answer: "around", explanation: "「～の周りに」は around を使います。" },
+        { jp: "私は歴史に興味があります。", enParts: ["I am interested (　　) history."], options: ["in", "on", "at", "with"], answer: "in", explanation: "be interested in ~ で「～に興味がある」という熟語です。" },
+        { jp: "このテーブルは木でできている。", enParts: ["This table is made (　　) wood."], options: ["of", "from", "in", "with"], answer: "of", explanation: "材料の形・性質がそのまま残っている（見てわかる）場合は be made of を使います。" },
+        { jp: "ワインはブドウから作られる。", enParts: ["Wine is made (　　) grapes."], options: ["from", "of", "by", "with"], answer: "from", explanation: "材料の形・性質が変わってしまっている（見てわからない）場合は be made from を使います。" },
+        { jp: "彼女は鍵を探している。", enParts: ["She is looking (　　) her keys."], options: ["for", "at", "to", "after"], answer: "for", explanation: "look for ~ で「～を探す」という熟語です。" },
+        { jp: "彼はテニスをするのが得意だ。", enParts: ["He is good (　　) playing tennis."], options: ["at", "in", "for", "with"], answer: "at", explanation: "be good at ~ で「～が得意だ」という熟語です。" },
+        { jp: "私たちは彼に頼らなければならない。", enParts: ["We must depend (　　) him."], options: ["on", "in", "to", "for"], answer: "on", explanation: "depend on ~ で「～に頼る、～次第である」という熟語です。" },
+        { jp: "私は犬が怖い。", enParts: ["I am afraid (　　) dogs."], options: ["of", "from", "by", "with"], answer: "of", explanation: "be afraid of ~ で「～を恐れる、～が怖い」という熟語です。" },
+        { jp: "そのグラスは水で満たされている。", enParts: ["The glass is filled (　　) water."], options: ["with", "of", "in", "by"], answer: "with", explanation: "be filled with ~ で「～で満たされている」という熟語です（= be full of）。" },
+        { jp: "彼女はそのパーティーを楽しみにしている。", enParts: ["She is looking forward (　　) the party."], options: ["to", "for", "at", "on"], answer: "to", explanation: "look forward to ~ で「～を楽しみに待つ」という熟語です。to は前置詞です。" },
+        { jp: "遅れたことを謝ります。", enParts: ["I apologize (　　) being late."], options: ["for", "to", "about", "on"], answer: "for", explanation: "apologize for ~ で「～のことで謝る」となります。（人に対しては apologize to 人）" },
+        { jp: "彼はその小説で有名だ。", enParts: ["He is famous (　　) his novels."], options: ["for", "as", "to", "by"], answer: "for", explanation: "be famous for ~ で「～で有名だ（理由）」となります。be famous as は「～として有名だ（資格）」です。" }
+      ];
+
+      const mistakeQuestions = [
+        { wrongSentence: "I was born at 1990.", options: ["I was born in 1990.", "I was born on 1990.", "I was born for 1990.", "I was born by 1990."], answer: "I was born in 1990.", explanation: "「年」を表す場合は in を用います。atは時刻などに用います。" },
+        { wrongSentence: "I slept during three hours.", options: ["I slept for three hours.", "I slept while three hours.", "I slept in three hours.", "I slept since three hours."], answer: "I slept for three hours.", explanation: "数詞を伴う期間の長さには for を用います。duringは during the summer などの特定の期間に用います。" },
+        { wrongSentence: "I will wait by 5:00.", options: ["I will wait until 5:00.", "I will wait for 5:00.", "I will wait in 5:00.", "I will wait at 5:00."], answer: "I will wait until 5:00.", explanation: "「～までずっと」という継続は until/till を用います。by は「～までに」という期限を表します。" },
+        { wrongSentence: "We leave to Tokyo tomorrow.", options: ["We leave for Tokyo tomorrow.", "We leave in Tokyo tomorrow.", "We leave at Tokyo tomorrow.", "We leave on Tokyo tomorrow."], answer: "We leave for Tokyo tomorrow.", explanation: "「～へ向けて出発する」は leave for を用います。" },
+        { wrongSentence: "Write your name with English.", options: ["Write your name in English.", "Write your name by English.", "Write your name on English.", "Write your name at English."], answer: "Write your name in English.", explanation: "「～語で」と言語を表す場合は in を用います。" },
+        { wrongSentence: "I cut the apple by a knife.", options: ["I cut the apple with a knife.", "I cut the apple in a knife.", "I cut the apple on a knife.", "I cut the apple at a knife."], answer: "I cut the apple with a knife.", explanation: "「（具体的な道具）を使って」は with を用います。byは手段（by busなど）や行為者を表します。" },
+        { wrongSentence: "I divided the cake between the three boys.", options: ["I divided the cake among the three boys.", "I divided the cake in the three boys.", "I divided the cake for the three boys.", "I divided the cake with the three boys."], answer: "I divided the cake among the three boys.", explanation: "「3人（3つ）以上の間で」は among を用います。betweenは「2つの間で」です。" },
+        { wrongSentence: "Beside playing tennis, he likes swimming.", options: ["Besides playing tennis, he likes swimming.", "Except playing tennis, he likes swimming.", "Out of playing tennis, he likes swimming.", "Without playing tennis, he likes swimming."], answer: "Besides playing tennis, he likes swimming.", explanation: "「～に加えて」は besides を用います。besideは「～のそばに」です。" },
+        { wrongSentence: "The desk is made from wood.", options: ["The desk is made of wood.", "The desk is made with wood.", "The desk is made by wood.", "The desk is made in wood."], answer: "The desk is made of wood.", explanation: "見て材質がわかるもの（物理的変化）は be made of を用います。" },
+        { wrongSentence: "We met on the morning.", options: ["We met in the morning.", "We met at the morning.", "We met for the morning.", "We met with the morning."], answer: "We met in the morning.", explanation: "「午前中に」は in the morning を用います。ただし、特定の日の朝（on Sunday morning）はonを使います。" },
+        { wrongSentence: "I will see you in Sunday.", options: ["I will see you on Sunday.", "I will see you at Sunday.", "I will see you for Sunday.", "I will see you by Sunday."], answer: "I will see you on Sunday.", explanation: "「特定の曜日・日」には on を用います。" },
+        { wrongSentence: "He came at the afternoon.", options: ["He came in the afternoon.", "He came on the afternoon.", "He came for the afternoon.", "He came by the afternoon."], answer: "He came in the afternoon.", explanation: "「午後に」は in the afternoon を用います。" },
+        { wrongSentence: "She went in the room.", options: ["She went into the room.", "She went at the room.", "She went on the room.", "She went for the room."], answer: "She went into the room.", explanation: "「～の中へ（外から内への移動）」を表す場合は into を用います。" },
+        { wrongSentence: "He went out the room.", options: ["He went out of the room.", "He went out from the room.", "He went outside the room.", "He went off the room."], answer: "He went out of the room.", explanation: "「～の外へ」は out of を用います。" },
+        { wrongSentence: "I am looking to my lost key.", options: ["I am looking for my lost key.", "I am looking at my lost key.", "I am looking into my lost key.", "I am looking after my lost key."], answer: "I am looking for my lost key.", explanation: "「～を探す」は look for を用います。" },
+        { wrongSentence: "We arrived in the station.", options: ["We arrived at the station.", "We arrived on the station.", "We arrived to the station.", "We arrived for the station."], answer: "We arrived at the station.", explanation: "駅などの比較的狭い地点に到着する場合は arrive at を用います。" },
+        { wrongSentence: "I have known him since three years.", options: ["I have known him for three years.", "I have known him during three years.", "I have known him in three years.", "I have known him by three years."], answer: "I have known him for three years.", explanation: "「3年間」という期間の長さには for を用います。sinceは「～から（起点）」です。" },
+        { wrongSentence: "He depends of his parents.", options: ["He depends on his parents.", "He depends in his parents.", "He depends to his parents.", "He depends at his parents."], answer: "He depends on his parents.", explanation: "「～に頼る、～次第だ」は depend on を用います。" },
+        { wrongSentence: "The bottle is full with water.", options: ["The bottle is full of water.", "The bottle is full from water.", "The bottle is full by water.", "The bottle is full at water."], answer: "The bottle is full of water.", explanation: "「～で満たされている（いっぱいだ）」は be full of を用います（be filled with に似ていますが前置詞が異なります）。" },
+        { wrongSentence: "The cup is filled of milk.", options: ["The cup is filled with milk.", "The cup is filled in milk.", "The cup is filled by milk.", "The cup is filled from milk."], answer: "The cup is filled with milk.", explanation: "「～で満たされている」は be filled with を用います。" },
+        { wrongSentence: "She smiled on me.", options: ["She smiled at me.", "She smiled to me.", "She smiled for me.", "She smiled with me."], answer: "She smiled at me.", explanation: "「～に微笑みかける」は smile at を用います。" },
+        { wrongSentence: "He is good in math.", options: ["He is good at math.", "He is good for math.", "He is good with math.", "He is good on math."], answer: "He is good at math.", explanation: "「～が得意だ」は be good at を用います。" },
+        { wrongSentence: "I apologized to my mistake.", options: ["I apologized for my mistake.", "I apologized on my mistake.", "I apologized with my mistake.", "I apologized in my mistake."], answer: "I apologized for my mistake.", explanation: "「～のことで謝る（理由）」は apologize for を用います。" },
+        { wrongSentence: "He asked on help.", options: ["He asked for help.", "He asked to help.", "He asked in help.", "He asked with help."], answer: "He asked for help.", explanation: "「～を求める」は ask for を用います。" },
+        { wrongSentence: "He died from cancer.", options: ["He died of cancer.", "He died with cancer.", "He died by cancer.", "He died in cancer."], answer: "He died of cancer.", explanation: "病気・飢え・老衰などの内的な原因で死ぬ場合は die of を用いるのが一般的です。（過労やケガなどの外的原因はdie from）" },
+        { wrongSentence: "I am afraid at snakes.", options: ["I am afraid of snakes.", "I am afraid from snakes.", "I am afraid to snakes.", "I am afraid with snakes."], answer: "I am afraid of snakes.", explanation: "「～を恐れる」は be afraid of を用います。" },
+        { wrongSentence: "Do you believe to God?", options: ["Do you believe in God?", "Do you believe on God?", "Do you believe at God?", "Do you believe for God."], answer: "Do you believe in God?", explanation: "「（神などの）存在を信じる、～の価値を信じる」は believe in を用います。" },
+        { wrongSentence: "The plane flew above the mountain.", options: ["The plane flew over the mountain.", "The plane flew on the mountain.", "The plane flew in the mountain.", "The plane flew at the mountain."], answer: "The plane flew over the mountain.", explanation: "「～の真上を覆うように・越えて移動する」場合は over を好んで用います。" },
+        { wrongSentence: "My house is near from the station.", options: ["My house is near the station.", "My house is near to the station.", "My house is near by the station.", "My house is near at the station."], answer: "My house is near the station.", explanation: "near自体が「～の近くに」という前置詞として働くため、fromは不要です。" },
+        { wrongSentence: "She resembles to her mother.", options: ["She resembles her mother.", "She resembles with her mother.", "She resembles like her mother.", "She resembles as her mother."], answer: "She resembles her mother.", explanation: "resemble は他動詞（～に似ている）なので、直後に目的語をとり、前置詞は不要です。" }
+      ];
+
+      // --- ユーティリティ ---
+      const shuffleArray = (array) => {
+        const newArray = [...array];
+        for (let i = newArray.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+        }
+        return newArray;
+      };
+
+      const escapeHtml = (unsafe) => {
+        return unsafe
+             .replace(/&/g, "&amp;")
+             .replace(/</g, "&lt;")
+             .replace(/>/g, "&gt;")
+             .replace(/"/g, "&quot;")
+             .replace(/'/g, "&#039;");
+      };
+
+      // --- 状態管理・セーブデータ処理 ---
+      let mode = null;
+      let questions = [];
+      let currentIndex = 0;
+      let score = 0;
+      let selectedAnswer = null;
+      let isAnswered = false;
+      let isCorrect = false;
+      let timeLeft = 10;
+      let isTimeUp = false;
+      let timerId = null;
+
+      // localStorageからメダル進行度（Streak）を読み込み (キーを変更)
+      let stats = JSON.parse(localStorage.getItem('prepMasterStatsV2')) || {
+        fill: { streak: 0 },
+        mistake: { streak: 0 }
+      };
+
+      function saveStats() {
+        localStorage.setItem('prepMasterStatsV2', JSON.stringify(stats));
+      }
+
+      // 要素の取得
+      const titleScreenEl = document.getElementById('title-screen');
+      const gameScreenEl = document.getElementById('game-screen');
+      const resultScreenEl = document.getElementById('result-screen');
+
+      // --- ゲームロジック ---
+      function switchScreen(screen) {
+        titleScreenEl.classList.add('hidden');
+        gameScreenEl.classList.add('hidden');
+        resultScreenEl.classList.add('hidden');
+        if(screen === 'title') {
+            titleScreenEl.classList.remove('hidden');
+            updateTitleUI();
+        }
+        if(screen === 'playing') gameScreenEl.classList.remove('hidden');
+        if(screen === 'result') resultScreenEl.classList.remove('hidden');
+      }
+
+      function updateTitleUI() {
+        ['fill', 'mistake'].forEach(m => {
+          const streak = stats[m].streak;
+          let badgeHtml = '';
+          if (streak >= 3) {
+            badgeHtml = `<i data-lucide="medal" class="w-8 h-8 text-yellow-400 drop-shadow-[0_0_10px_rgba(250,204,21,1)]"></i>`;
+          } else if (streak === 2) {
+            badgeHtml = `<i data-lucide="medal" class="w-8 h-8 text-slate-300 drop-shadow-[0_0_10px_rgba(203,213,225,1)]"></i>`;
+          } else if (streak === 1) {
+            badgeHtml = `<i data-lucide="medal" class="w-8 h-8 text-orange-400 drop-shadow-[0_0_10px_rgba(251,146,60,1)]"></i>`;
+          }
+          
+          const badgeContainer = document.getElementById(`badge-${m}`);
+          if (badgeContainer) {
+            badgeContainer.innerHTML = badgeHtml;
+          }
+        });
+        lucide.createIcons();
+      }
+
+      function startGame(selectedMode) {
+        mode = selectedMode;
+        const baseQuestions = selectedMode === 'fill' ? fillInQuestions : mistakeQuestions;
+        
+        // シャッフルして10問抽出
+        questions = shuffleArray(baseQuestions).slice(0, 10).map(q => ({
+          ...q,
+          options: shuffleArray(q.options)
+        }));
+        
+        currentIndex = 0;
+        score = 0;
+        resetQuestionState();
+        
+        switchScreen('playing');
+        renderGameContent();
+      }
+
+      function resetQuestionState() {
+        selectedAnswer = null;
+        isAnswered = false;
+        isTimeUp = false;
+        timeLeft = 10;
+        startTimer();
+      }
+
+      function startTimer() {
+        if(timerId) clearInterval(timerId);
+        timerId = setInterval(() => {
+          if(isAnswered) {
+            clearInterval(timerId);
+            return;
+          }
+          timeLeft--;
+          updateTimerUI();
+
+          if(timeLeft <= 0) {
+            clearInterval(timerId);
+            isTimeUp = true;
+            isAnswered = true;
+            isCorrect = false;
+            selectedAnswer = null;
+            
+            // タイムアップ（不正解扱い）時に連続記録をリセット
+            if(stats[mode].streak > 0) {
+               stats[mode].streak = 0;
+               saveStats();
+            }
+
+            renderGameContent();
+          }
+        }, 1000);
+      }
+
+      function updateTimerUI() {
+        const timerText = document.getElementById('timer-text');
+        const timerBar = document.getElementById('timer-bar');
+        const timerIcon = document.getElementById('timer-icon');
+        
+        if(timerText && timerIcon) {
+          timerText.innerText = `00:${timeLeft.toString().padStart(2, '0')}`;
+          if(timeLeft <= 3 && !isAnswered) {
+            timerText.classList.add('text-rose-500');
+            timerText.classList.remove('text-white');
+            timerIcon.classList.add('text-rose-500', 'animate-pulse');
+            timerIcon.classList.remove('text-sky-400');
+          } else {
+            timerText.classList.remove('text-rose-500');
+            timerText.classList.add('text-white');
+            timerIcon.classList.remove('text-rose-500', 'animate-pulse');
+            timerIcon.classList.add('text-sky-400');
+          }
+        }
+        
+        if(timerBar) {
+          timerBar.style.width = `${(timeLeft / 10) * 100}%`;
+          timerBar.className = `h-full transition-all duration-1000 ease-linear ${
+            timeLeft > 5 ? 'bg-sky-400 shadow-[0_0_15px_rgba(14,165,233,0.8)]' : 
+            timeLeft > 2 ? 'bg-amber-400 shadow-[0_0_15px_rgba(251,191,36,0.8)]' : 
+            'bg-rose-500 shadow-[0_0_15px_rgba(244,63,94,0.8)]'
+          }`;
+        }
+      }
+
+      function handleAnswer(option) {
+        if(isAnswered) return;
+        const currentQ = questions[currentIndex];
+        isCorrect = (option === currentQ.answer);
+        selectedAnswer = option;
+        isAnswered = true;
+        if(timerId) clearInterval(timerId);
+        
+        if(isCorrect) {
+            score++;
+        } else {
+            // 不正解時に連続記録をリセット
+            if(stats[mode].streak > 0) {
+               stats[mode].streak = 0;
+               saveStats();
+            }
+        }
+        
+        renderGameContent();
+      }
+
+      function nextQuestion() {
+        if(currentIndex + 1 < questions.length) {
+          currentIndex++;
+          resetQuestionState();
+          renderGameContent();
+        } else {
+          switchScreen('result');
+          renderResultContent();
+        }
+      }
+
+      function returnToTitle() {
+        switchScreen('title');
+      }
+
+      // --- 画面描画処理 ---
+      function renderGameContent() {
+        const currentQ = questions[currentIndex];
+        
+        // ヘッダー情報
+        let headerHtml = `
+          <div class="flex justify-between items-center mb-2 bg-slate-900/60 py-2 px-4 rounded-xl border border-slate-700/50 backdrop-blur-md shrink-0 shadow-sm">
+            <div class="flex items-center gap-2">
+              <div class="bg-slate-800 px-3 py-1 rounded-lg border border-slate-600 flex items-center gap-2">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mt-0.5">Q</span>
+                <span class="text-lg font-black text-white leading-none">${currentIndex + 1}<span class="text-slate-500 text-sm font-bold">/${questions.length}</span></span>
+              </div>
+            </div>
+            
+            <div class="flex items-center gap-2 text-xl font-black tracking-widest">
+              <i data-lucide="clock" id="timer-icon" class="w-5 h-5 ${timeLeft <= 3 && !isAnswered ? 'text-rose-500 animate-pulse' : 'text-sky-400'}"></i>
+              <span id="timer-text" class="${timeLeft <= 3 && !isAnswered ? 'text-rose-500' : 'text-white'}">
+                00:${timeLeft.toString().padStart(2, '0')}
+              </span>
+            </div>
+
+            <div class="text-right flex items-center gap-2">
+               <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mt-0.5">PTS</span>
+               <span class="text-xl font-black text-sky-400 leading-none">${score * 100}</span>
+            </div>
+          </div>
+
+          <!-- タイマーゲージ -->
+          <div class="h-1.5 w-full bg-slate-800/80 rounded-full overflow-hidden mb-4 shrink-0 border border-slate-700/50">
+            <div id="timer-bar" class="h-full transition-all duration-1000 ease-linear bg-sky-400" style="width: ${(timeLeft / 10) * 100}%;"></div>
+          </div>
+        `;
+
+        let timeUpHtml = isTimeUp ? `
+          <div class="absolute inset-0 flex items-center justify-center z-50 pointer-events-none">
+            <h2 class="text-6xl md:text-8xl font-black text-transparent bg-clip-text bg-gradient-to-b from-rose-400 to-rose-700 drop-shadow-[0_10px_20px_rgba(244,63,94,0.8)] italic tracking-tighter animate-bounce-in">
+              TIME UP!
+            </h2>
+          </div>
+        ` : '';
+
+        // 問題エリア
+        let questionHtmlInner = '';
+        if (mode === 'fill') {
+          questionHtmlInner = `
+            <div class="${isAnswered ? 'space-y-2' : 'space-y-4'} text-center w-full transition-all">
+              <p class="text-sky-300 font-bold ${isAnswered ? 'text-[10px] md:text-xs px-3 py-1' : 'text-xs md:text-sm px-4 py-1.5'} tracking-wider bg-sky-950/50 inline-block rounded-full border border-sky-800/50 transition-all">${currentQ.jp}</p>
+              <h2 class="${isAnswered ? 'text-xl md:text-2xl' : 'text-2xl md:text-4xl'} font-black text-white tracking-wide leading-tight drop-shadow-md pb-1 transition-all">
+                ${currentQ.enParts[0]}
+              </h2>
+            </div>
+          `;
+        } else {
+          questionHtmlInner = `
+            <div class="${isAnswered ? 'space-y-2' : 'space-y-3'} w-full transition-all">
+              <div class="bg-rose-950/40 ${isAnswered ? 'p-3 md:p-4 min-h-[60px]' : 'p-4 md:p-6 min-h-[100px]'} rounded-2xl border border-rose-500/30 text-center relative overflow-hidden flex flex-col items-center justify-center h-full transition-all">
+                 <i data-lucide="alert-circle" class="absolute -right-4 -bottom-4 text-rose-500/10 ${isAnswered ? 'w-16 h-16' : 'w-24 h-24'} transition-all"></i>
+                <span class="block text-[10px] font-black uppercase tracking-widest ${isAnswered ? 'mb-1' : 'mb-2'} text-rose-400">Target Error</span>
+                <p class="${isAnswered ? 'text-lg md:text-xl decoration-[2px]' : 'text-xl md:text-2xl decoration-[3px]'} font-black text-rose-100 drop-shadow-md line-through decoration-rose-500/50 transition-all">${currentQ.wrongSentence}</p>
+              </div>
+              ${!isAnswered ? `<p class="text-center text-slate-400 font-bold tracking-widest text-[10px] md:text-xs uppercase mt-2">Select the correct sentence</p>` : ''}
+            </div>
+          `;
+        }
+
+        let questionHtml = `
+          <div class="bg-slate-900/60 backdrop-blur-xl rounded-2xl shadow-lg ${isAnswered ? 'p-3 md:p-4 min-h-0' : 'p-4 md:p-6'} border border-slate-700/50 relative overflow-hidden flex flex-col justify-center items-center shrink-0 ${!isAnswered ? 'flex-1' : ''} transition-all duration-300">
+             <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-sky-500 to-transparent opacity-50"></div>
+             ${questionHtmlInner}
+          </div>
+        `;
+
+        // 選択肢エリア
+        let optionsHtml = '<div class="grid grid-cols-1 md:grid-cols-2 gap-3 flex-1 content-center">';
+        currentQ.options.forEach((option, idx) => {
+          let buttonStyle = "bg-slate-800/60 text-slate-200 hover:bg-slate-700/80 hover:border-sky-400/50 hover:shadow-[0_0_15px_rgba(14,165,233,0.3)] border-slate-700/50 backdrop-blur-sm";
+          let textStyle = "text-base md:text-lg font-bold";
+          let iconHtml = '';
+
+          if (isAnswered) {
+            if (option === currentQ.answer) {
+              buttonStyle = "bg-emerald-900/60 text-emerald-50 border-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.4)] z-10 backdrop-blur-md";
+              textStyle = "text-lg md:text-xl font-black";
+              iconHtml = `<i data-lucide="check-circle" class="absolute right-3 text-emerald-400 drop-shadow-[0_0_8px_rgba(16,185,129,0.8)] w-6 h-6"></i>`;
+            } else if (option === selectedAnswer) {
+              buttonStyle = "bg-rose-950/60 text-rose-200 border-rose-500 shadow-[0_0_15px_rgba(244,63,94,0.3)] backdrop-blur-md";
+              iconHtml = `<i data-lucide="x-circle" class="absolute right-3 text-rose-500 w-6 h-6"></i>`;
+            } else {
+              buttonStyle = "bg-slate-900/40 text-slate-600 border-slate-800 opacity-40";
+            }
+          }
+
+          const disabledAttr = isAnswered ? 'disabled' : '';
+          const activeClass = !isAnswered ? 'active:scale-95 cursor-pointer' : 'cursor-default';
+          
+          optionsHtml += `
+            <button
+              ${disabledAttr}
+              onclick="handleAnswer('${escapeHtml(option.replace(/'/g, "\\'"))}')"
+              class="relative flex items-center justify-center p-4 md:p-5 h-full min-h-[70px] rounded-2xl border-2 transition-all duration-300 ${buttonStyle} ${activeClass}"
+            >
+              <span class="${textStyle}">${escapeHtml(option)}</span>
+              ${iconHtml}
+            </button>
+          `;
+        });
+        optionsHtml += '</div>';
+
+        // 解説パネル
+        let explanationHtml = '';
+        if (isAnswered) {
+          let headerIcon = '';
+          let headerText = '';
+          let panelClass = '';
+
+          if (isCorrect) {
+            headerIcon = `<i data-lucide="check-circle" class="text-emerald-400 w-6 h-6"></i>`;
+            headerText = `<h3 class="text-xl md:text-2xl font-black text-emerald-300 tracking-wider">SUCCESS</h3>`;
+            panelClass = 'bg-emerald-950/40 border-emerald-500/30';
+          } else if (isTimeUp) {
+            headerIcon = `<i data-lucide="clock" class="text-amber-400 w-6 h-6"></i>`;
+            headerText = `<h3 class="text-xl md:text-2xl font-black text-amber-300 tracking-wider">TIME OVER</h3>`;
+            panelClass = 'bg-amber-950/40 border-amber-500/30';
+          } else {
+            headerIcon = `<i data-lucide="x-circle" class="text-rose-400 w-6 h-6"></i>`;
+            headerText = `<h3 class="text-xl md:text-2xl font-black text-rose-300 tracking-wider">FAILED</h3>`;
+            panelClass = 'bg-rose-950/40 border-rose-500/30';
+          }
+
+          explanationHtml = `
+            <div class="mt-3 animate-fade-in-up flex-1 flex flex-col min-h-0">
+              <div class="p-3 md:p-4 rounded-2xl border backdrop-blur-xl flex flex-col h-full ${panelClass}">
+                <div class="flex items-center gap-2 mb-2 shrink-0">
+                  ${headerIcon}${headerText}
+                </div>
+                
+                <div class="bg-slate-900/80 p-3 md:p-5 rounded-xl border border-slate-700 flex-1 overflow-y-auto shadow-inner flex flex-col">
+                  <span class="inline-block bg-sky-900/50 text-sky-300 text-[10px] font-black tracking-widest uppercase px-2 py-1 rounded w-max border border-sky-700/50 mb-2 shrink-0">Analysis</span>
+                  <p class="text-slate-200 leading-relaxed font-medium text-sm md:text-base">
+                    ${currentQ.explanation}
+                  </p>
+                </div>
+
+                <div class="flex justify-end mt-3 shrink-0">
+                  <button
+                    onclick="nextQuestion()"
+                    class="flex items-center gap-2 bg-white text-slate-900 hover:bg-sky-400 px-5 py-2.5 rounded-xl font-black text-sm md:text-base transition-all duration-300 active:scale-95 shadow-md hover:shadow-[0_0_15px_rgba(14,165,233,0.5)]"
+                  >
+                    ${currentIndex + 1 === questions.length ? 'COMPLETE' : 'NEXT STAGE'}
+                    <i data-lucide="arrow-right" class="w-4 h-4 md:w-5 md:h-5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // 全体の結合 (PC向け 2カラムレイアウト)
+        gameScreenEl.innerHTML = `
+          <div class="w-full max-w-6xl mx-auto p-4 animate-fade-in relative z-10 flex flex-col h-full">
+            ${headerHtml}
+            ${timeUpHtml}
+            
+            <div class="flex flex-col lg:flex-row gap-4 flex-1 min-h-0 pb-4">
+              
+              <!-- 左カラム: 問題 ＆ 解説 -->
+              <div class="flex flex-col flex-1 lg:w-1/2 min-h-0 relative z-20">
+                ${questionHtml}
+                ${explanationHtml}
+              </div>
+              
+              <!-- 右カラム: 選択肢 -->
+              <div class="flex-1 lg:w-1/2 flex flex-col justify-center min-h-0 relative z-10">
+                ${optionsHtml}
+              </div>
+
+            </div>
+          </div>
+        `;
+        
+        // アイコンをレンダリング
+        lucide.createIcons();
+        updateTimerUI();
+      }
+
+      function renderResultContent() {
+        const percentage = Math.round((score / questions.length) * 100);
+        let rank = "";
+        let message = "";
+        let colorClass = "";
+        let medalHtml = "";
+
+        if (percentage === 100) { 
+            stats[mode].streak++;
+            saveStats();
+
+            let earnedMedal = '';
+            if (stats[mode].streak >= 3) earnedMedal = 'gold';
+            else if (stats[mode].streak === 2) earnedMedal = 'silver';
+            else earnedMedal = 'bronze';
+
+            if (earnedMedal === 'gold') {
+                medalHtml = `
+                <div class="my-4 p-4 bg-yellow-950/40 rounded-2xl border border-yellow-500/50 animate-bounce-in flex flex-col items-center relative overflow-hidden shadow-[0_0_30px_rgba(250,204,21,0.2)]">
+                    <div class="absolute inset-0 bg-yellow-400 opacity-10 animate-pulse"></div>
+                    <i data-lucide="medal" class="w-16 h-16 md:w-20 md:h-20 text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,1)] mb-2 relative z-10"></i>
+                    <div class="text-xl md:text-3xl font-black text-yellow-400 tracking-widest relative z-10 drop-shadow-md">GOLD MEDAL</div>
+                    <div class="text-[10px] md:text-sm text-yellow-200 font-bold mt-2 relative z-10 bg-yellow-900/50 px-3 py-1.5 rounded-full border border-yellow-500/30">${stats[mode].streak}連続パーフェクト達成！凄すぎる！</div>
+                </div>`;
+            } else if (earnedMedal === 'silver') {
+                medalHtml = `
+                <div class="my-4 p-4 bg-slate-800/60 rounded-2xl border border-slate-400/50 animate-bounce-in flex flex-col items-center relative overflow-hidden shadow-[0_0_30px_rgba(148,163,184,0.2)]">
+                    <div class="absolute inset-0 bg-slate-300 opacity-5 animate-pulse"></div>
+                    <i data-lucide="medal" class="w-16 h-16 md:w-20 md:h-20 text-slate-300 drop-shadow-[0_0_15px_rgba(203,213,225,1)] mb-2 relative z-10"></i>
+                    <div class="text-xl md:text-3xl font-black text-slate-300 tracking-widest relative z-10 drop-shadow-md">SILVER MEDAL</div>
+                    <div class="text-[10px] md:text-sm text-slate-300 font-bold mt-2 relative z-10 bg-slate-900/50 px-3 py-1.5 rounded-full border border-slate-500/30">2連続パーフェクト！次は金メダルだ！</div>
+                </div>`;
+            } else {
+                medalHtml = `
+                <div class="my-4 p-4 bg-orange-950/60 rounded-2xl border border-orange-500/50 animate-bounce-in flex flex-col items-center relative overflow-hidden shadow-[0_0_30px_rgba(249,115,22,0.2)]">
+                    <div class="absolute inset-0 bg-orange-400 opacity-10 animate-pulse"></div>
+                    <i data-lucide="medal" class="w-16 h-16 md:w-20 md:h-20 text-orange-400 drop-shadow-[0_0_15px_rgba(251,146,60,1)] mb-2 relative z-10"></i>
+                    <div class="text-xl md:text-3xl font-black text-orange-400 tracking-widest relative z-10 drop-shadow-md">BRONZE MEDAL</div>
+                    <div class="text-[10px] md:text-sm text-orange-200 font-bold mt-2 relative z-10 bg-orange-900/50 px-3 py-1.5 rounded-full border border-orange-500/30">初パーフェクト達成！次回も狙おう！</div>
+                </div>`;
+            }
+            
+            rank = "S"; message = "PERFECT!! 前置詞を完全にマスターしています！"; colorClass = "from-amber-300 to-yellow-600 text-amber-400 shadow-[0_0_40px_rgba(251,191,36,0.5)]"; 
+
+        } else {
+            if(stats[mode].streak > 0) {
+               stats[mode].streak = 0;
+               saveStats();
+            }
+
+            if (percentage >= 80) { rank = "A"; message = "EXCELLENT! かなり高いレベルです！"; colorClass = "from-sky-300 to-indigo-600 text-sky-400 shadow-[0_0_40px_rgba(14,165,233,0.5)]"; }
+            else if (percentage >= 60) { rank = "B"; message = "GOOD! 基礎はできています。復習してSを目指そう！"; colorClass = "from-indigo-300 to-blue-600 text-indigo-400 shadow-[0_0_40px_rgba(99,102,241,0.5)]"; }
+            else { rank = "C"; message = "STUDY MORE... 解説を読んで再チャレンジ！"; colorClass = "from-slate-400 to-slate-600 text-slate-400 shadow-[0_0_40px_rgba(148,163,184,0.3)]"; }
+        }
+
+        const parts = colorClass.split(' ');
+        const bgGradient = parts[0] + ' ' + parts[1];
+        const textColor = parts[2];
+
+        resultScreenEl.innerHTML = `
+          <div class="flex flex-col items-center justify-center h-full text-center p-4 animate-fade-in relative z-10 pb-8">
+            <div class="bg-slate-900/80 backdrop-blur-xl p-6 md:p-10 rounded-[2rem] shadow-2xl border border-slate-700/50 w-full max-w-lg relative overflow-hidden flex flex-col justify-center max-h-full">
+              <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-sky-500 via-indigo-500 to-blue-500"></div>
+              
+              <h2 class="text-2xl md:text-3xl font-black text-slate-300 mb-1 tracking-widest">RESULT</h2>
+              <p class="text-slate-500 mb-4 font-bold uppercase tracking-widest text-xs md:text-sm">${mode === 'fill' ? 'Fill in the blanks' : 'Find mistakes'}</p>
+
+              ${medalHtml}
+
+              <div class="flex flex-col sm:flex-row items-center justify-center gap-4 md:gap-8 mb-6">
+                <div class="w-20 h-20 md:w-24 md:h-24 rounded-full border-4 flex items-center justify-center bg-slate-950 relative ${parts[0]} ${parts[1]} border-opacity-50 shrink-0">
+                   <span class="text-4xl md:text-5xl font-black bg-clip-text text-transparent bg-gradient-to-br ${bgGradient}">
+                     ${rank}
+                   </span>
+                   <div class="absolute inset-0 rounded-full ${textColor} opacity-20 blur-xl"></div>
+                </div>
+                
+                <div class="flex flex-col items-center sm:items-start">
+                  <div>
+                    <span class="text-4xl md:text-5xl font-black text-white">${score * 100}</span>
+                    <span class="text-lg md:text-xl font-bold text-slate-500 ml-1">PTS</span>
+                  </div>
+                  <p class="text-sm md:text-base font-bold text-slate-400 bg-slate-950/50 px-4 py-1.5 rounded-lg border border-slate-800 mt-2">
+                    ${score} / ${questions.length} Correct
+                  </p>
+                </div>
+              </div>
+
+              <p class="text-sm md:text-base font-bold text-slate-300 mb-6 md:mb-8 leading-relaxed">
+                ${message}
+              </p>
+
+              <button
+                onclick="returnToTitle()"
+                class="w-full flex items-center justify-center gap-3 bg-gradient-to-r from-sky-600 to-indigo-700 hover:from-sky-500 hover:to-indigo-600 text-white p-4 rounded-xl font-black text-lg md:text-xl transition-all active:scale-95 shadow-[0_0_20px_rgba(14,165,233,0.4)] shrink-0"
+              >
+                <i data-lucide="home" class="w-5 h-5 md:w-6 md:h-6"></i>
+                BACK TO TITLE
+              </button>
+            </div>
+          </div>
+        `;
+        lucide.createIcons();
+      }
+
+      // 初回レンダリング
+      lucide.createIcons();
+      updateTitleUI();
+    </script>
+</body>
+</html>
